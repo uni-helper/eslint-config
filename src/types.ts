@@ -1,8 +1,6 @@
 import type { OptionsConfig as AntfuOptionsConfig, OptionsOverrides, OptionsVue } from '@antfu/eslint-config'
 
-export type { OptionsOverrides, TypedFlatConfigItem } from '@antfu/eslint-config'
-
-export type Awaitable<T> = T | Promise<T>
+export type { Awaitable, OptionsOverrides, TypedFlatConfigItem } from '@antfu/eslint-config'
 
 export interface OptionsUni extends OptionsOverrides {}
 
