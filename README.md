@@ -71,6 +71,10 @@ export default uniHelper({
 
 平台全局变量的注册不受 `uni` 选项影响，始终启用。
 
+`uniJson` 只控制排序，不关闭 JSON 检查。传 `uniJson: false` 后，`manifest.json`、`pages.json`、`theme.json` 仍会检查重复键、语法和格式，只是不再排序。
+
+同时传 `jsonc: false` 会关闭 JSON 解析和检查。此时排序也一并关闭，因为排序依赖 jsonc 规则。
+
 两个选项也接受对象形式，在保持开启的同时覆盖对应配置内部的规则：
 
 ```js
@@ -88,11 +92,21 @@ export default uniHelper({
 
 对象形式同样表示启用，只有显式传 `false` 才会关闭对应功能。
 
-所有 [@antfu/eslint-config 选项](https://github.com/antfu/eslint-config#customization) 均可直接传递。
+所有 [@antfu/eslint-config 选项](https://github.com/antfu/eslint-config#customization) 均可直接传递。传入的选项对象不会被修改，可以重复使用同一个对象。
+
+### JSON 排序
+
+排序按 uni-app 官方文档的顺序进行：
+
+- `manifest.json`：顶层键，以及 `networkTimeout` 和 `app-plus` 内的键。
+- `pages.json`：顶层键。
+- `theme.json`：`light` 在 `dark` 前，`light` 和 `dark` 内按键名升序。
+
+名单之外的键不参与排序，uni-app 新增配置不会造成误报。
 
 ### nvue / uvue / uts
 
-`uni` 开启时（默认），`.nvue` 和 `.uvue` 用和 `.vue` 相同的解析器与规则，`<script lang="uts">` 交给 TypeScript 解析器处理。独立的 `.uts` 文件同样按 TypeScript 解析，传了 `typescript: false` 时不处理。`<script>` 要写在 `<template>` 前面，沿用 antfu 的默认顺序。
+`uni` 开启时（默认），`.nvue` 和 `.uvue` 用和 `.vue` 相同的解析器与规则，`<script lang="uts">` 交给 TypeScript 解析器处理。独立的 `.uts` 文件同样按 TypeScript 解析，传了 `typescript: false` 时不处理（该文件被跳过，不会报解析错误）。`<script>` 要写在 `<template>` 前面，沿用 antfu 的默认顺序。
 
 `.uvue` 里可以直接调用页面生命周期，比如 `onLoad`、`onPageShow`、`onBackPress`，也能直接用 `UTSAndroid`、`UTSiOS`、`UTSHarmony`、`UTSJSONObject`，不用额外声明，完整名单见 [uni-app x 页面文档](https://doc.dcloud.net.cn/uni-app-x/page.html)。这些全局变量只对 `.uvue` 生效。
 
@@ -100,12 +114,23 @@ export default uniHelper({
 
 0.8.0 起 `.nvue`、`.uvue`、`.uts` 才进入 lint 范围，老项目升级后 CI 可能冒出一批新问题，建议单独提一个 PR 修。
 
+## 从 0.8.0 升级到 0.9.0
+
+0.9.0 修复了选项处理和 JSON 排序的几个问题，有三处行为变化：
+
+1. `uniJson: false` 现在只关闭排序。`manifest.json` 和 `pages.json` 不再被整体忽略，重复键、语法和格式问题会照常报出。之前靠这个开关躲开报错的配置，需要改用 `overrides` 关掉具体规则。
+2. `manifest.json` 的排序名单补全了 `locale`、`fallbackLocale`、`transformPx`、`sassImplementationName`。这些键位置不对时会报 `jsonc/sort-keys`，运行 `eslint --fix` 即可。
+3. `jsonc: false` 不再导致启动崩溃；排序随之关闭。`typescript: false` 时 `.uts` 被跳过，不再报解析错误。
+
+修复的 `files` 排序规则只影响自造的根级 `files` 数组，uni-app 官方配置没有这个键。
+
 ## 兼容性
 
 > 建议始终使用 Node.js 最新的 LTS 版本。
 
 | eslint | @antfu/eslint-config | @uni-helper/eslint-config | Node.js | 备注 |
 |--------|----------------------|---------------------------|---------|------|
+| ^10.0.0 | ^10.0.0 | ^0.9.0 | ^20.19.0 \|\| ^22.13.0 \|\| >=24 | 仅 ESM |
 | ^10.0.0 | ^10.0.0 | ^0.8.0 | ^20.19.0 \|\| ^22.13.0 \|\| >=24 | 仅 ESM |
 | ^10.0.0 | ^7.0.0 \|\| ^8.0.0 \|\| ^9.0.0 \|\| ^10.0.0 | ^0.7.6 | ^20.19.0 \|\| ^22.13.0 \|\| >=24 | 仅 ESM |
 | ^10.0.0 | ^7.0.0 \|\| ^8.0.0 \|\| ^9.0.0 | ^0.7.4 | ^20.19.0 \|\| ^22.13.0 \|\| >=24 | 仅 ESM |

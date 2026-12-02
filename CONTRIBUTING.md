@@ -24,6 +24,7 @@ eslint-config/
 │       └── index.ts                # 配置统一导出
 ├── test/
 │   ├── fixtures.test.ts            # fixture 驱动的测试
+│   ├── options.test.ts             # 选项处理的 ESLint API 测试
 │   └── uvue-globals.test.ts        # .uvue 全局变量的 ESLint API 测试
 ├── fixtures/
 │   ├── input/                      # 待 lint 的样例项目
@@ -70,6 +71,7 @@ pnpm run lint:fix
 - 测试是 fixture 驱动的：把样例文件放进 `fixtures/input/`，测试会把它们复制到临时目录、用本包生成 ESLint 配置并执行 `eslint --fix`，再把结果与 `fixtures/output/{json,uni}/` 中的快照逐一对比。
 - 测试执行的是构建产物（`dist/`），修改 `src/` 后请先 `pnpm run build` 再跑测试。
 - 添加或修改规则时：更新 `fixtures/input/` 中的样例 → 跑测试 → 检查生成的快照是否符合预期 → 将快照作为期望结果一并提交。内容未变化的文件会以 `// unchanged` 记录。
+- fixture 无法表达的选项处理和规则行为，写在 `test/options.test.ts`，用 ESLint API 直接检查。
 
 ## 提交规范
 
