@@ -19,10 +19,17 @@ pnpm test        # vitest (fixture-driven; spawns the repo-local eslint binary)
 pnpm typecheck   # tsc --noEmit
 pnpm lint        # eslint .
 pnpm lint:fix    # eslint . --fix
-pnpm release     # bumpp — pushing the tag triggers .github/workflows/release.yml (changelogithub + pnpm publish)
+pnpm release     # bumpp — bumps the version, commits, tags, and pushes; the tag triggers .github/workflows/release.yml
 ```
 
 CI (`.github/workflows/ci.yml`) runs build → lint → test → typecheck on Node 22/24/26 × ubuntu/macos/windows.
+
+## Release
+
+- Never edit `version` in `package.json` by hand. Only `bumpp` writes it.
+- `pnpm release` runs `bumpp` with no `bump.config.ts`. It asks for the next version, writes it, commits `chore: release v{version}`, creates tag `v{version}`, and pushes commit and tag.
+- A pushed `v*` tag runs `.github/workflows/release.yml`: `pnpx changelogithub` creates the GitHub Release, then `pnpm publish --access public --no-git-checks` publishes to npm. `prepublishOnly` runs `pnpm build`, so `dist/` is fresh. The workflow sets `id-token: write` and has no npm token, so publishing uses npm trusted publishing (OIDC) through pnpm 12.
+- Before releasing a minor, add the README 兼容性 row for the version `bumpp` will write. Do not change the version field to match it.
 
 ## Architecture
 
