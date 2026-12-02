@@ -10,13 +10,6 @@ export function sortThemeJson(options: OptionsOverrides = {}): TypedFlatConfigIt
       files: ['**/theme.json'],
       name: 'uni-helper/sort-theme-json/rules',
       rules: {
-        'jsonc/sort-array-values': [
-          'error',
-          {
-            order: { type: 'asc' },
-            pathPattern: '^files$',
-          },
-        ],
         'jsonc/sort-keys': [
           'error',
           {

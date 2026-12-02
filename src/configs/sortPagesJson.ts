@@ -1,5 +1,22 @@
 import type { OptionsOverrides, TypedFlatConfigItem } from '../types'
 
+// Key order from https://uniapp.dcloud.net.cn/collocation/pages.html
+const PAGES_KEYS = [
+  'pages',
+  'condition',
+  'globalStyle',
+  'tabBar',
+  'easycom',
+  'topWindow',
+  'leftWindow',
+  'rightWindow',
+  'subPackages',
+  'preloadRule',
+  'workers',
+  'uniIdRouter',
+  'entryPagePath',
+]
+
 export function sortPagesJson(options: OptionsOverrides = {}): TypedFlatConfigItem[] {
   const {
     overrides = {},
@@ -10,31 +27,10 @@ export function sortPagesJson(options: OptionsOverrides = {}): TypedFlatConfigIt
       files: ['**/pages.json'],
       name: 'uni-helper/sort-pages-json/rules',
       rules: {
-        'jsonc/sort-array-values': [
-          'error',
-          {
-            order: { type: 'asc' },
-            pathPattern: '^files$',
-          },
-        ],
         'jsonc/sort-keys': [
           'error',
           {
-            order: [
-              'pages',
-              'condition',
-              'globalStyle',
-              'tabBar',
-              'easycom',
-              'topWindow',
-              'leftWindow',
-              'rightWindow',
-              'subPackages',
-              'preloadRule',
-              'workers',
-              'uniIdRouter',
-              'entryPagePath',
-            ],
+            order: PAGES_KEYS,
             pathPattern: '^$',
           },
         ],

@@ -1,5 +1,36 @@
 import type { OptionsOverrides, TypedFlatConfigItem } from '../types'
 
+// Key order from https://uniapp.dcloud.net.cn/collocation/manifest.html
+// plus the pinned keys of the uni-app x schema. Keys not listed here are not
+// checked, so new uni-app keys never cause a false error.
+const MANIFEST_KEYS = [
+  'name',
+  'appid',
+  'description',
+  'locale',
+  'fallbackLocale',
+  'versionName',
+  'versionCode',
+  'transformPx',
+  'networkTimeout',
+  'debug',
+  'uniStatistics',
+  'sassImplementationName',
+  'app-plus',
+  'app-harmony',
+  'h5',
+  'quickapp',
+  'mp-weixin',
+  'mp-alipay',
+  'mp-baidu',
+  'mp-toutiao',
+  'mp-lark',
+  'mp-qq',
+  'mp-kuaishou',
+  'mp-xhs',
+  'mp-harmony',
+]
+
 export function sortManifestJson(options: OptionsOverrides = {}): TypedFlatConfigItem[] {
   const {
     overrides = {},
@@ -10,41 +41,11 @@ export function sortManifestJson(options: OptionsOverrides = {}): TypedFlatConfi
       files: ['**/manifest.json'],
       name: 'uni-helper/sort-manifest-json/rules',
       rules: {
-        'jsonc/sort-array-values': [
-          'error',
-          {
-            order: { type: 'asc' },
-            pathPattern: '^files$',
-          },
-        ],
         'jsonc/sort-keys': [
           'error',
           // root
           {
-            order: [
-              'name',
-              'appid',
-              'description',
-              'locale',
-              'versionName',
-              'versionCode',
-              'networkTimeout',
-              'debug',
-              'uniStatistics',
-              'app-plus',
-              'app-harmony',
-              'h5',
-              'quickapp',
-              'mp-weixin',
-              'mp-alipay',
-              'mp-baidu',
-              'mp-toutiao',
-              'mp-lark',
-              'mp-qq',
-              'mp-kuaishou',
-              'mp-xhs',
-              'mp-harmony',
-            ],
+            order: MANIFEST_KEYS,
             pathPattern: '^$',
           },
           // network timeout
