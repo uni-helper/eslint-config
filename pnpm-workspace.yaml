@@ -11,7 +11,6 @@ allowBuilds:
 
 catalog:
   '@antfu/eslint-config': ^10.0.0
-  '@eslint/eslintrc': ^3.3.7
   '@types/node': ^26.6.11
   bumpp: ^12.3.0
   eslint: ^10.16.0
