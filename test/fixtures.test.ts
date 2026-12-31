@@ -50,9 +50,7 @@ export default uni(
 )
   `)
 
-    // Spawn the repo-local eslint via the current node instead of `npx`:
-    // npm 11+ hard-fails on the repo's devEngines.packageManager (pnpm)
-    // because npx itself runs under npm
+    // Run the repo-local eslint binary with the active Node runtime instead of `npx`.
     await x(process.execPath, [
       resolve('node_modules/eslint/bin/eslint.js'),
       '.',

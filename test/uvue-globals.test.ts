@@ -2,11 +2,9 @@ import uniHelper from '@uni-helper/eslint-config'
 import { ESLint } from 'eslint'
 import { it } from 'vitest'
 
-// `no-undef` only runs when TypeScript support is off, so this is the one path
-// where the `.uvue` globals block matters. Fixtures cannot cover it: their
-// `.uvue` samples use `lang="uts"`, which espree cannot parse.
-// The list mirrors the composition API column of
-// https://doc.dcloud.net.cn/uni-app-x/page.html plus https://doc.dcloud.net.cn/uni-app-x/uts/
+// `no-undef` runs only when TypeScript support is off, so this test covers the `.uvue` globals block.
+// Fixture samples use `lang="uts"`, which Espree cannot parse.
+// Sources: https://doc.dcloud.net.cn/uni-app-x/page.html and https://doc.dcloud.net.cn/uni-app-x/uts/
 const UNI_APP_X_GLOBALS = [
   'UTSAndroid',
   'UTSHarmony',
