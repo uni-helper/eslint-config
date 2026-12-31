@@ -4,9 +4,9 @@
 
 ## 前置条件
 
-- Node.js 26（项目通过 `.node-version` 和 `devEngines.runtime` 固定）
-- pnpm 12（项目已通过 `packageManager` 和 `devEngines.packageManager` 固定版本）
-- Git（用于克隆与版本管理）
+- Node.js 26（通过 `.node-version` 指定）
+- pnpm 12（通过 `package.json` 的 `packageManager` 字段指定）
+- Git
 
 ## 仓库结构
 
@@ -68,7 +68,7 @@ pnpm run lint:fix
 ### 测试说明
 
 - 测试框架：[Vitest](https://vitest.dev/)
-- 测试是 fixture 驱动的：把样例文件放进 `fixtures/input/`，测试会把它们复制到临时目录、用本包生成 ESLint 配置并执行 `eslint --fix`，再把结果与 `fixtures/output/{json,uni}/` 中的快照逐一对比。
+- 测试采用 fixture 驱动。测试会复制 `fixtures/input/` 到临时目录，使用本包生成 ESLint 配置并执行 `eslint --fix`，再将结果与 `fixtures/output/{json,uni,overrides}/` 中的快照逐一对比。
 - 测试执行的是构建产物（`dist/`），修改 `src/` 后请先 `pnpm run build` 再跑测试。
 - 添加或修改规则时：更新 `fixtures/input/` 中的样例 → 跑测试 → 检查生成的快照是否符合预期 → 将快照作为期望结果一并提交。内容未变化的文件会以 `// unchanged` 记录。
 - fixture 无法表达的选项处理和规则行为，写在 `test/options.test.ts`，用 ESLint API 直接检查。

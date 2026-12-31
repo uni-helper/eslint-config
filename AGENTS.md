@@ -4,11 +4,11 @@ Wraps `@antfu/eslint-config` with uni-app adaptations: relaxed Vue naming rules,
 
 ## Project
 
-- **Language/runtime:** TypeScript, `"type": "module"`, ESM-only output. Dev pins Node 26 via `.node-version` and `devEngines.runtime`; no published `engines` field (CONTRIBUTING names 26 as the dev minimum).
-- **Toolchain:** tsdown (build), vitest (test), @antfu/eslint-config (lint: the repo lints itself with `type: 'lib'`), pnpm 12.25.1 (pinned via `packageManager` and `devEngines.packageManager`).
-- **Package:** `@uni-helper/eslint-config`. Single entry `.` exporting default `uniHelper()` plus the named export; ships `dist/index.mjs` + bundled `index.d.mts`. ESM only.
-- **Peer deps:** `eslint ^10.0.0`, `@antfu/eslint-config ^10.0.0`. The README's 兼容性 table documents older pairings; every row was verified against npm-published peerDependencies.
-- **Workspace:** `pnpm-workspace.yaml` has no `packages:` glob: it centralizes versions via `catalog:` and sets trust/build policy, `shellEmulator`, and `catalogMode: prefer`. The repo root is the published package.
+- **Language/runtime:** TypeScript, `"type": "module"`, ESM-only output. `.node-version` sets Node 26 for development. The package publishes no `engines` field.
+- **Toolchain:** tsdown (build), vitest (test), `@antfu/eslint-config` (lint with `type: 'lib'`), and pnpm 12.31.0 (set in `packageManager`).
+- **Package:** `@uni-helper/eslint-config`. Entry `.` exports default `uniHelper()` and named `uniHelper`, with `dist/index.mjs` and `dist/index.d.mts`.
+- **Peer deps:** `eslint ^10.0.0` and `@antfu/eslint-config ^11.0.0`. Both live in `peerDependencies` and `devDependencies` only. The README compatibility table records older pairings from published `peerDependencies`.
+- **Workspace:** `pnpm-workspace.yaml` defines no `packages:` glob. It sets `catalog:` versions, trust policy, `shellEmulator`, and `catalogMode: prefer`. The repository root is the published package.
 
 ## Commands
 
@@ -46,15 +46,14 @@ CI (`.github/workflows/ci.yml`) runs build → lint → test → typecheck on No
 
 ### Behavior notes
 
-- **nvue / uvue / uts:** antfu's Vue config hardcodes `files: [GLOB_VUE]` and its `componentExts` option never reaches it, so `src/index.ts` sets `vue.files` (an `OptionsVue` key antfu's `vue()` reads but does not type) and separately extends `componentExts`, which is what puts the two SFC extensions under the TypeScript config and stops `no-undef` from reporting their globals. `.uts` only needs that second half, so it is an entry in `componentExts` too. All three live under `uni: true`; with `uni: false` no config matches them and ESLint skips them. Fixtures `page.nvue` / `page.uvue` / `util.uts` guard the moving parts: `vue.files`, `componentExts`, and the `uni()` rules glob.
-- **UTS rule switches:** `ts/consistent-type-definitions` and `ts/prefer-as-const` are off for `.uts` and `.uvue`. Both rules would rewrite UTS into code the compiler rejects: object literals can only be typed with `type`, and UTS has no `as const`. Fixtures `util.uts` and `page.uvue` each keep a `type` and a literal type annotation, so the guard fails if either rule comes back.
-- **`.uvue` globals:** the `**/*.uvue` block in `src/configs/uni.ts` lists the composition-API page lifecycles and UTS platform objects. It only changes output when TypeScript support is off, because `no-undef` is disabled for TypeScript files. Keep the names in sync with the uni-app x page docs.
-- **Block order:** `vue/block-order` stays at antfu's default, so `<script>` precedes `<template>` in `.vue`, `.nvue` and `.uvue`. This is deliberate; do not add a uni-app override.
-- `globals()` is pushed unconditionally. The `uni: false` option only drops the Vue rule adaptations. The README says this explicitly; keep the two in sync.
-- `uniJson` only controls sorting. `uniJson: false` drops the three sort configs and keeps the normal jsonc checks, so `no-dupe-keys` and parse errors still fire.
-- `jsonc: false` disables jsonc support in antfu, and the sorts go with it: a sort config naming `jsonc/*` rules makes ESLint throw on the missing plugin.
-- `typescript: false` skips `.uts` through `ignores`. Without the TypeScript config the file falls to the JavaScript parser and fails.
-- Smart detection: when `@uni-helper/vite-plugin-uni-manifest` / `@uni-helper/vite-plugin-uni-pages` is installed (`local-pkg`'s `isPackageExists`), the matching JSON file is added to the ignores instead of getting a sort config. The ignores are built fresh per call: an array is extended, a function (`ignores: originals => ...`) is wrapped, and the caller's object is never changed. `theme.json` sorting depends only on `uniJson`.
+- **nvue / uvue / uts:** antfu's Vue config hardcodes `files: [GLOB_VUE]` and ignores `componentExts`. `src/index.ts` appends `.nvue` and `.uvue` to `vue.files` (deduplicated with `Set`) and adds `.nvue`, `.uvue`, and `.uts` to `componentExts`. All three extensions apply only when `uni` is enabled. Fixtures `page.nvue`, `page.uvue`, and `util.uts` verify these paths.
+- **UTS rule switches:** `uni-helper/uts/rules` turns off `ts/consistent-type-definitions` and `ts/prefer-as-const` for `.uts` and `.uvue` when TypeScript support is active. UTS rejects both rule fixes. Non-`vue/` rules in `uni.overrides` also apply to `uni-helper/uts/rules`.
+- **`.uvue` globals:** `uni-helper/uvue/globals` registers composition-API page lifecycles and UTS platform objects for `**/*.uvue`. They affect linting only when TypeScript support is off (`no-undef` active).
+- **Block order:** `vue/block-order` keeps antfu's default (`<script>` before `<template>`). Do not override it.
+- **Config order:** All built-in configs (`globals()`, JSON sorters, `uni()`) run before `userConfigs`, so user configs can override built-in globals and rules. `globals()` always loads even when `uni: false`.
+- **`uniJson` and `jsonc`:** `uniJson: false` disables only JSON key sorting and keeps jsonc checks active. `jsonc: false` disables both jsonc checks and key sorting.
+- **TypeScript detection:** `src/index.ts` mirrors antfu's TypeScript auto-detection (`typescript` option, else `isPackageExists('typescript') || isPackageExists('@typescript/native-preview')`). When TypeScript support is off, `uniHelper()` adds `**/*.uts` to `ignores` and omits `uni-helper/uts/rules`.
+- **Smart detection:** When `@uni-helper/vite-plugin-uni-manifest` or `@uni-helper/vite-plugin-uni-pages` is installed, `uniHelper()` adds the matching JSON file to `ignores` and skips its sorter. `uniHelper()` never mutates the caller's options object and extends both array and function `ignores`. `theme.json` sorting depends only on `uniJson`.
 - Tests execute the built `dist/` (the generated config imports `@uni-helper/eslint-config`, which resolves to `dist/`), so run `pnpm build` after changing `src/` before expecting test results to move.
 
 ## Conventions
