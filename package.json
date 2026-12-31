@@ -2,7 +2,7 @@
   "name": "@uni-helper/eslint-config",
   "type": "module",
   "version": "0.9.0",
-  "packageManager": "pnpm@12.26.0",
+  "packageManager": "pnpm@12.31.0",
   "description": "Uni Helper's ESLint config",
   "author": {
     "name": "kejunmao",
@@ -56,15 +56,15 @@
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@antfu/eslint-config": "^10.0.0",
+    "@antfu/eslint-config": "^11.0.0",
     "eslint": "^10.0.0"
   },
   "dependencies": {
-    "@antfu/eslint-config": "catalog:",
     "eslint-flat-config-utils": "catalog:",
     "local-pkg": "catalog:"
   },
   "devDependencies": {
+    "@antfu/eslint-config": "catalog:",
     "@types/node": "catalog:",
     "bumpp": "catalog:",
     "eslint": "catalog:",
