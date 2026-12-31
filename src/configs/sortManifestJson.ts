@@ -1,8 +1,7 @@
 import type { OptionsOverrides, TypedFlatConfigItem } from '../types'
 
 // Key order from https://uniapp.dcloud.net.cn/collocation/manifest.html
-// plus the pinned keys of the uni-app x schema. Keys not listed here are not
-// checked, so new uni-app keys never cause a false error.
+// and the uni-app x schema. Keys outside this list stay unchecked.
 const MANIFEST_KEYS = [
   'name',
   'appid',

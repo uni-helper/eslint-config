@@ -9,8 +9,8 @@ import { GLOB_UNI_SFC, globals, sortManifestJson, sortPagesJson, sortThemeJson, 
 export * from './types'
 
 export function uniHelper(
-  // `files` and `ignores` are omitted like antfu does: `files` must not sit in the
-  // shared options, and `ignores` is read from antfu's `OptionsConfig` type.
+  // Omit `files` and `ignores` like antfu: `files` cannot sit in shared options,
+  // and `ignores` comes from antfu's `OptionsConfig`.
   options: OptionsConfig & Omit<TypedFlatConfigItem, 'files' | 'ignores'> = {},
   ...userConfigs: Awaitable<TypedFlatConfigItem | TypedFlatConfigItem[] | FlatConfigComposer<any, any> | Linter.Config[]>[]
 ): FlatConfigComposer<TypedFlatConfigItem, ConfigNames> {
@@ -20,10 +20,12 @@ export function uniHelper(
     ...antfuOptions
   } = options
 
-  // `false` disables; an overrides object implies enabled.
-  // Sorting needs the jsonc plugin, which antfu drops with `jsonc: false`.
+  // `false` disables the feature; an overrides object enables it.
+  // JSON sorting requires the jsonc plugin, which antfu disables when `jsonc: false`.
   const enableUni = uniOptions !== false
   const enableUniJson = uniJsonOptions !== false && antfuOptions.jsonc !== false
+  // Mirror antfu's TypeScript auto-detection so projects without TypeScript also skip `.uts`.
+  const enableTypeScript = antfuOptions.typescript ?? (isPackageExists('typescript') || isPackageExists('@typescript/native-preview'))
   const uniOverrides = typeof uniOptions === 'boolean'
     ? {}
     : uniOptions.overrides
@@ -31,28 +33,33 @@ export function uniHelper(
     ? {}
     : uniJsonOptions.overrides
 
-  // A generated file gets no lint at all. `uniJson: false` only turns off
-  // sorting, so those files keep the normal jsonc checks.
+  // Collect built-in configs first so user configs can override them.
+  const uniConfigs: TypedFlatConfigItem[][] = [
+    globals(),
+  ]
   const uniIgnores: string[] = []
+
+  // Generated files get no lint. `uniJson: false` only disables sorting and keeps jsonc checks.
   if (isPackageExists('@uni-helper/vite-plugin-uni-manifest'))
     uniIgnores.push('**/manifest.json')
   else if (enableUniJson)
-    userConfigs.unshift(sortManifestJson({ overrides: uniJsonOverrides }))
+    uniConfigs.push(sortManifestJson({ overrides: uniJsonOverrides }))
 
   if (isPackageExists('@uni-helper/vite-plugin-uni-pages'))
     uniIgnores.push('**/pages.json')
   else if (enableUniJson)
-    userConfigs.unshift(sortPagesJson({ overrides: uniJsonOverrides }))
+    uniConfigs.push(sortPagesJson({ overrides: uniJsonOverrides }))
 
-  // `.uts` holds TypeScript syntax only. Without the TypeScript config it falls
-  // to the JavaScript parser and fails, so it is skipped like the README says.
-  if (enableUni && antfuOptions.typescript === false)
+  if (enableUniJson)
+    uniConfigs.push(sortThemeJson({ overrides: uniJsonOverrides }))
+
+  // `.uts` files use TypeScript syntax only. Without TypeScript support they fall
+  // back to the JavaScript parser and fail, so add them to ignores.
+  if (enableUni && !enableTypeScript)
     uniIgnores.push('**/*.uts')
 
-  // Copy the caller's options: `uniHelper()` must not change the object it gets.
-  // Reusing one options object across calls would otherwise grow `ignores`,
-  // `vue.files` and `componentExts` on every call. antfu also takes `ignores`
-  // as a function, so both forms are extended instead of replaced.
+  // Copy the caller's options so repeated calls with the same object do not mutate it.
+  // Extend both array and function forms of `ignores`.
   const { ignores: userIgnores } = antfuOptions
   const finalOptions: OptionsConfig & Omit<TypedFlatConfigItem, 'files' | 'ignores'> = {
     ...antfuOptions,
@@ -67,28 +74,26 @@ export function uniHelper(
         ],
   }
 
-  if (enableUniJson)
-    userConfigs.unshift(sortThemeJson({ overrides: uniJsonOverrides }))
-
   if (enableUni) {
-    // Force enable vue
+    // Enable Vue support when uni rules are active.
     finalOptions.vue = finalOptions.vue || true
 
     const vueOptions = typeof finalOptions.vue === 'object'
       ? finalOptions.vue
       : {}
-    // antfu's Vue config hardcodes `files: [GLOB_VUE]`; its `componentExts`
-    // never reaches it, so the extension globs have to be injected here
+    // antfu's Vue config hardcodes `files: [GLOB_VUE]` and ignores `componentExts`,
+    // so append `.nvue` and `.uvue` globs here.
     finalOptions.vue = {
       ...vueOptions,
       files: [
-        ...(vueOptions.files ?? [GLOB_VUE]),
-        ...GLOB_UNI_SFC,
+        ...new Set([
+          ...(vueOptions.files ?? [GLOB_VUE]),
+          ...GLOB_UNI_SFC,
+        ]),
       ],
     }
-    // `componentExts` feeds the TypeScript config's files globs and
-    // `extraFileExtensions`: it gives `.nvue` / `.uvue` the TypeScript parser and
-    // rules, and is the only thing that makes `.uts` match a config at all.
+    // `componentExts` feeds the TypeScript config globs and `extraFileExtensions`.
+    // It enables TypeScript parsing for `.nvue`, `.uvue`, and `.uts`.
     finalOptions.componentExts = [
       ...new Set([
         ...(finalOptions.componentExts ?? []),
@@ -97,12 +102,13 @@ export function uniHelper(
       ]),
     ]
 
-    userConfigs.unshift(uni({ overrides: uniOverrides }))
+    uniConfigs.push(uni({
+      overrides: uniOverrides,
+      typescript: Boolean(enableTypeScript),
+    }))
   }
 
-  userConfigs.push(globals())
-
-  return antfu(finalOptions, ...userConfigs)
+  return antfu(finalOptions, ...uniConfigs, ...userConfigs)
 }
 
 export default uniHelper

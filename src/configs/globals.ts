@@ -1,6 +1,6 @@
 import type { TypedFlatConfigItem } from '@antfu/eslint-config'
 
-// uni-app platform objects. They are listed here so `no-undef` accepts them.
+// uni-app platform globals. Register them as read-only so `no-undef` allows them.
 const UNI_GLOBALS = {
   dd: 'readonly', // https://open.dingtalk.com/
   jd: 'readonly', // https://mp.jd.com/

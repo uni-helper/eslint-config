@@ -9,8 +9,7 @@ export interface OptionsUniJson extends OptionsOverrides {}
 export interface OptionsConfig extends AntfuOptionsConfig {
   uni?: boolean | OptionsUni
   uniJson?: boolean | OptionsUniJson
-  // `files` is missing from antfu's `OptionsVue` type but its `vue()` reads it
-  // and antfu passes the object through, so it works here. uni-app appends the
-  // .nvue and .uvue globs to it.
+  // antfu's `OptionsVue` omits `files`, but `vue()` reads it at runtime.
+  // `uniHelper()` appends the `.nvue` and `.uvue` globs to it.
   vue?: boolean | (OptionsVue & { files?: string[] })
 }

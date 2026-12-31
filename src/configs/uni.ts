@@ -1,21 +1,19 @@
 import type { OptionsOverrides, TypedFlatConfigItem } from '../types'
 import { GLOB_VUE } from '@antfu/eslint-config'
 
-// uni-app also uses .nvue and .uvue SFCs, which antfu's Vue config does not cover.
+// uni-app uses .nvue and .uvue SFCs, which antfu's Vue config does not include.
 export const UNI_SFC_EXTS = ['nvue', 'uvue']
 
 export const GLOB_UNI_SFC = UNI_SFC_EXTS.map(ext => `**/*.${ext}`)
 
-// Standalone .uts modules are TypeScript-flavoured and not SFCs, so they only
-// need the TypeScript config.
+// Standalone .uts files use TypeScript syntax only, so they need the TypeScript config.
 export const UNI_TS_EXTS = ['uts']
 
 export const GLOB_UNI_UTS = UNI_TS_EXTS.map(ext => `**/*.${ext}`)
 
-// uni-app x injects these into every .uvue script. They only change output when
-// TypeScript support is off, because that is when `no-undef` runs. Names come from
-// https://doc.dcloud.net.cn/uni-app-x/page.html (composition API column) and
-// https://doc.dcloud.net.cn/uni-app-x/uts/
+// uni-app x injects these globals into .uvue scripts.
+// They only affect linting when TypeScript support is off, because `no-undef` runs in that mode.
+// Sources: https://doc.dcloud.net.cn/uni-app-x/page.html and https://doc.dcloud.net.cn/uni-app-x/uts/
 const UVUE_GLOBALS = {
   UTSAndroid: 'readonly',
   UTSHarmony: 'readonly',
@@ -42,10 +40,20 @@ const UVUE_GLOBALS = {
   onUnload: 'readonly',
 } as const
 
-export function uni(options: OptionsOverrides = {}): TypedFlatConfigItem[] {
+export interface OptionsUniConfig extends OptionsOverrides {
+  typescript?: boolean
+}
+
+export function uni(options: OptionsUniConfig = {}): TypedFlatConfigItem[] {
   const {
     overrides = {},
+    typescript = true,
   } = options
+
+  // Apply non-Vue overrides to UTS rules so `uni.overrides` works on .uvue and .uts.
+  const utsOverrides: TypedFlatConfigItem['rules'] = Object.fromEntries(
+    Object.entries(overrides).filter(([rule]) => !rule.startsWith('vue/')),
+  )
 
   return [
     {
@@ -71,17 +79,22 @@ export function uni(options: OptionsOverrides = {}): TypedFlatConfigItem[] {
         ...overrides,
       },
     },
-    {
-      files: ['**/*.uvue', ...GLOB_UNI_UTS],
-      name: 'uni-helper/uts/rules',
-      rules: {
-        // Following either rule rewrites UTS into code the compiler rejects:
-        // object literals can only be typed with `type`, and UTS has no `as const`.
-        // https://doc.dcloud.net.cn/uni-app-x/uts/uts_diff_ts.html
-        'ts/consistent-type-definitions': 'off',
-        'ts/prefer-as-const': 'off',
-      },
-    },
+    ...(typescript
+      ? [
+          {
+            files: ['**/*.uvue', ...GLOB_UNI_UTS],
+            name: 'uni-helper/uts/rules',
+            rules: {
+              // UTS rejects both rule fixes: object literals require `type`, and UTS does not support `as const`.
+              // https://doc.dcloud.net.cn/uni-app-x/uts/uts_diff_ts.html
+              'ts/consistent-type-definitions': 'off' as const,
+              'ts/prefer-as-const': 'off' as const,
+
+              ...utsOverrides,
+            },
+          },
+        ]
+      : []),
     {
       files: ['**/*.uvue'],
       name: 'uni-helper/uvue/globals',
